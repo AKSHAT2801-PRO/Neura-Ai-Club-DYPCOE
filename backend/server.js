@@ -13,6 +13,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Event routes
 const eventRoutes = require('./routes/eventRoutes');
 
 app.use('/api/events', eventRoutes);

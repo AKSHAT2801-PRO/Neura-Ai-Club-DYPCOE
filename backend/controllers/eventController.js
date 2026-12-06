@@ -1,8 +1,7 @@
 
 const db = require('../config/db');
 
-// Get all events
-
+// Get all events with dynamically calculated status
 const getAllEvents = (req, res) => {
 
     const sql = "SELECT * FROM events ORDER BY start_date ASC";
@@ -11,28 +10,24 @@ const getAllEvents = (req, res) => {
 
         if (err) {
             return res.status(500).json({
-                message: "Error fetching events"
+                message: "Error fetching events",
+                error: err.message
             });
         }
 
-        const today = new Date();
-
-        today.setHours(0, 0, 0, 0);
+        // Get today's date in Indian time (YYYY-MM-DD)
+        const today = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata'
+        }).format(new Date());
 
         const eventsWithStatus = results.map((event) => {
 
-            const startDate = new Date(event.start_date);
-            const endDate = new Date(event.end_date);
-
-            startDate.setHours(0, 0, 0, 0);
-            endDate.setHours(0, 0, 0, 0);
-
             let status;
 
-            if (today < startDate) {
+            if (today < event.start_date) {
                 status = "upcoming";
             }
-            else if (today > endDate) {
+            else if (today > event.end_date) {
                 status = "past";
             }
             else {
@@ -41,18 +36,16 @@ const getAllEvents = (req, res) => {
 
             return {
                 ...event,
-                status
+                status: status
             };
-
         });
 
         res.status(200).json(eventsWithStatus);
-
     });
 };
 
 
-
+// Add a new event
 const createEvent = (req, res) => {
 
     const {
@@ -65,6 +58,12 @@ const createEvent = (req, res) => {
         link
     } = req.body;
 
+    if (!title || !start_date || !end_date) {
+        return res.status(400).json({
+            message: "Title, start date and end date are required"
+        });
+    }
+
     const sql = `
         INSERT INTO events
         (title, start_date, end_date, time, venue, description, link)
@@ -75,10 +74,10 @@ const createEvent = (req, res) => {
         title,
         start_date,
         end_date,
-        time,
-        venue,
-        description,
-        link
+        time || null,
+        venue || null,
+        description || null,
+        link || null
     ];
 
     db.query(sql, values, (err, result) => {
@@ -97,10 +96,8 @@ const createEvent = (req, res) => {
     });
 };
 
+
 module.exports = {
     getAllEvents,
     createEvent
 };
-
-
-
